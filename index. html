@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>UCL Dynasty Simulator</title>
+<style>
+  :root {
+    --bg:#080b14; --card:#12172b; --border:#252f54; --accent:#00e5ff;
+    --gold:#ffd740; --green:#00e676; --text:#e8ecf5; --muted:#8b95b8;
+    --top8:rgba(0,230,118,0.14); --playoff:rgba(255,193,7,0.12); --rel:rgba(255,82,82,0.18);
+  }
+  * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
+  body { background:var(--bg); color:var(--text); margin:0; padding:10px; padding-bottom:60px; }
+  .header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:10px; }
+  h1 { margin:0; font-size:18px; }
+  .controls { display:flex; gap:6px; flex-wrap:wrap; align-items:center; width:100%; }
+  button, .file-btn { background:#1c2547; color:var(--text); border:1px solid var(--accent); padding:8px 11px; border-radius:6px; cursor:pointer; font-weight:600; font-size:12px; touch-action:manipulation; display:inline-flex; align-items:center; justify-content:center; }
+  button:hover:not(:disabled) { background:var(--accent); color:#000; }
+  button:disabled { opacity:0.35; cursor:not-allowed; border-color:var(--muted); }
+  .btn-gold { border-color:var(--gold); color:var(--gold); }
+  .btn-green { border-color:var(--green); color:var(--green); }
+  .btn-red { border-color:#ff5252; color:#ff5252; }
+  .btn-sm { padding:5px 8px; font-size:11.5px; }
+  .bar { background:#151c38; border:1px dashed var(--gold); border-radius:6px; padding:8px 10px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11.5px; }
+  .tabs { display:flex; gap:5px; margin-bottom:10px; overflow-x:auto; padding-bottom:4px; -webkit-overflow-scrolling:touch; }
+  .tab-btn { background:#0d1122; border:1px solid var(--border); color:var(--muted); padding:7px 11px; border-radius:6px; font-size:12px; white-space:nowrap; flex-shrink:0; }
+  .tab-btn.active { background:var(--accent); color:#000; border-color:var(--accent); font-weight:700; }
+  .md-tabs { display:flex; gap:5px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px; -webkit-overflow-scrolling:touch; }
+  .md-btn { background:#0d1122; border:1px solid var(--border); color:var(--muted); padding:6px 10px; border-radius:5px; font-size:12px; white-space:nowrap; flex-shrink:0; }
+  .md-btn.active { background:var(--accent); color:#000; border-color:var(--accent); font-weight:700; }
+  .md-btn.done { border-color:var(--green); color:var(--green); }
+  .grid { display:grid; grid-template-columns:1.25fr 1.25fr; gap:12px; }
+  @media (max-width:960px) {
+    .grid { grid-template-columns:1fr; }
+    .controls button { flex:1 1 auto; }
+  }
+  .panel { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:10px; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:11.5px; }
+  th, td { padding:5px 4px; text-align:left; border-bottom:1px solid var(--border); white-space:nowrap; }
+  th { color:var(--muted); }
+  .num { text-align:center; }
+  tr.zone-top8 { background:var(--top8); }
+  tr.zone-playoff { background:var(--playoff); }
+  tr.zone-rel { background:var(--rel); }
+  input.ovr-input, input.score-input { width:38px; height:28px; background:#080b14; color:var(--accent); border:1px solid var(--border); border-radius:4px; padding:2px; text-align:center; font-weight:bold; font-size:13px; }
+  input.score-input { width:36px; color:var(--gold); }
+  select, input.text-input { background:#080b14; color:var(--text); border:1px solid var(--border); border-radius:5px; padding:6px 8px; font-size:12px; }
+  .badge { font-size:10px; padding:1px 5px; border-radius:3px; background:#263159; color:#fff; }
+  .badge-pot { font-size:9.5px; padding:1px 4px; border-radius:3px; background:#2d3864; color:var(--gold); margin-left:3px; }
+  .badge-stage { font-size:9.5px; padding:1px 4px; border-radius:3px; background:#1c3b47; color:#80deea; margin-left:3px; }
+  .badge-rel { background:#c62828; color:#fff; font-size:9.5px; padding:1px 4px; border-radius:3px; margin-left:3px; font-weight:bold; }
+  .fixture-card { display:grid; grid-template-columns:1fr auto 1fr auto; align-items:center; gap:6px; padding:7px 4px; border-bottom:1px solid #1e2646; font-size:12px; }
+  .ko-box { background:#0c1020; border:1px solid var(--border); border-radius:6px; padding:10px; margin-bottom:10px; }
+  .ko-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px; border-bottom:1px solid var(--border); padding-bottom:6px; }
+  .tie-row { display:flex; flex-direction:column; gap:6px; padding:8px 4px; border-bottom:1px dashed #1f2849; font-size:12px; }
+  .tie-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between; }
+  .winner { color:var(--green); font-weight:bold; }
+  .log-box { background:#070a12; border:1px solid var(--border); padding:8px; border-radius:5px; font-size:11.5px; max-height:110px; overflow-y:auto; margin-bottom:10px; }
+  .coeff-val { color:var(--gold); font-weight:bold; }
+  .modal-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.88); display:none; justify-content:center; align-items:center; z-index:999; padding:10px; }
+  .modal-box { background:var(--card); border:2px solid var(--accent); border-radius:8px; max-width:900px; width:100%; max-height:90vh; overflow-y:auto; padding:14px; }
+  .swap-row { display:flex; flex-direction:column; gap:6px; padding:8px; border-bottom:1px solid var(--border); font-size:12px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1 id="season-title">🏆 UCL Dynasty Simulator</h1>
+    <div style="font-size:11px; color:var(--muted);">Mobile-Ready • 4-Pot Matrix • Editable Knockouts • Cloud Gist Sync</div>
+  </div>
+  <div class="controls">
+    <button id="btn-gen-fixtures" class="btn-gold" onclick="generateLeagueSchedule()">1. Generate Fixtures</button>
+    <button id="btn-sim-current-md" onclick="simulateCurrentMD()" disabled>Sim GW</button>
+    <button id="btn-sim-all-md" onclick="simulateAllRemainingMD()" disabled>Sim All GWs</button>
+    <button id="btn-next-season" class="btn-gold" onclick="openReplacementModal()" disabled>Next Season ➔</button>
+  </div>
+</div>
+
+<div class="bar">
+  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+    <label class="file-btn btn-gold" style="background:#2b2308;">
+      📂 Load JSON <input type="file" style="display:none;" accept=".json" onchange="importBackupJSON(event)">
+    </label>
+    <button class="btn-sm btn-green" onclick="exportBackupJSON()">📥 Export JSON</button>
+    <button class="btn-sm" onclick="openCloudModal()">☁️ Cloud Sync (Mac ↔ Mobile)</button>
+  </div>
+  <span id="sync-status" style="color:var(--muted); font-size:11px;">Local auto-save active</span>
+</div>
+
+<!-- CLOUD SYNC MODAL (GITHUB GIST) -->
+<div class="modal-overlay" id="cloud-modal">
+  <div class="modal-box" style="max-width:500px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px;">
+      <h3 style="margin:0; color:var(--accent);">☁️ Sync Across Mac & Mobile (GitHub Gist)</h3>
+      <button class="btn-sm btn-red" onclick="document.getElementById('cloud-modal').style.display='none'">✕</button>
+    </div>
+    <p style="font-size:12px; color:var(--muted); line-height:1.4;">
+      Use a free GitHub Personal Access Token (classic token with <b>gist</b> permission) to push your JSON from Mac and pull it on your phone in 1 tap.
+    </p>
+    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+      <input id="gist-token" class="text-input" type="password" placeholder="GitHub Token (ghp_...)">
+      <input id="gist-id" class="text-input" placeholder="Gist ID (leave blank on first Push to auto-create)">
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn-green" onclick="pushToGist()">⬆️ Push Save to Cloud</button>
+      <button class="btn-gold" onclick="pullFromGist()">⬇️ Pull Save from Cloud</button>
+    </div>
+  </div>
+</div>
+
+<!-- REPLACEMENT MODAL -->
+<div class="modal-overlay" id="replacement-modal">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px;">
+      <h3 style="margin:0; color:var(--gold);">🔄 Off-Season Replacements</h3>
+      <button class="btn-sm btn-red" onclick="closeReplacementModal()">✕</button>
+    </div>
+    <div class="ko-box" style="margin-bottom:10px;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <input id="new-club-name" class="text-input" placeholder="New Club Name" style="flex:1; min-width:140px;">
+        <input id="new-club-lg" class="text-input" placeholder="League (POL)" style="width:95px; text-transform:uppercase;">
+        <input id="new-club-ovr" class="ovr-input" type="number" min="50" max="99" value="75">
+        <button class="btn-sm btn-green" onclick="addCustomReserveClub()">+ Add</button>
+      </div>
+    </div>
+    <div id="swap-rows-container"></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+      <button class="btn-red" onclick="closeReplacementModal()">Cancel</button>
+      <button class="btn-green" onclick="confirmReplacementsAndAdvance()">✅ Start Next Season ➔</button>
+    </div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="panel">
+    <div class="tabs">
+      <button class="tab-btn active" id="tabbtn-fixtures" onclick="switchTab('fixtures', this)">📅 Fixtures</button>
+      <button class="tab-btn" id="tabbtn-ko" onclick="switchTab('ko', this)">🎲 Knockouts</button>
+      <button class="tab-btn" id="tabbtn-honors" onclick="switchTab('honors', this)">🏆 Honors</button>
+      <button class="tab-btn" id="tabbtn-h2h" onclick="switchTab('h2h', this)">⚔️ H2H (<span id="h2h-total-pill">0</span>)</button>
+      <button class="tab-btn" id="tabbtn-club-coeff" onclick="switchTab('club-coeff', this)">📊 Club Coeff</button>
+      <button class="tab-btn" id="tabbtn-country-coeff" onclick="switchTab('country-coeff', this)">🌍 Country</button>
+    </div>
+
+    <div id="transition-log" class="log-box">
+      Tap <b>📂 Load JSON</b> to load your 2036/37 save file (or use <b>☁️ Cloud Sync</b> to pull from GitHub Gist).
+    </div>
+
+    <div id="tab-fixtures">
+      <div class="md-tabs" id="md-tabs-bar"></div>
+      <div id="md-actions-bar" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"></div>
+      <div id="fixtures-list" style="max-height:520px; overflow-y:auto;"></div>
+    </div>
+
+    <div id="tab-ko" style="display:none;">
+      <div id="ko-interactive-area"></div>
+    </div>
+
+    <div id="tab-honors" style="display:none;">
+      <table>
+        <thead><tr><th>Season</th><th>🏆 Champion</th><th class="num">Final</th><th>🥈 Runner-Up</th><th>🥇 League 1st</th></tr></thead>
+        <tbody id="honors-body"></tbody>
+      </table>
+    </div>
+
+    <div id="tab-h2h" style="display:none;">
+      <div class="ko-box" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <select id="h2h-team-a" onchange="renderH2HTab()"></select>
+        <span>vs</span>
+        <select id="h2h-team-b" onchange="renderH2HTab()"></select>
+        <select id="h2h-season-filter" onchange="renderH2HTab()"><option value="ALL">All Seasons</option></select>
+        <button class="btn-sm" onclick="clearH2HFilter()">Reset</button>
+        <span id="h2h-summary-inline" style="font-weight:bold; color:var(--accent); width:100%;"></span>
+      </div>
+      <div style="max-height:420px; overflow-y:auto;">
+        <table>
+          <thead><tr><th>Season</th><th>Stage</th><th style="text-align:right;">Home</th><th class="num">Score</th><th>Away</th></tr></thead>
+          <tbody id="h2h-history-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-club-coeff" style="display:none;">
+      <div style="max-height:520px; overflow-y:auto;">
+        <table>
+          <thead><tr><th class="num">Rk</th><th>Club</th><th>Lg</th><th class="num">Y-4</th><th class="num">Y-3</th><th class="num">Y-2</th><th class="num">Y-1</th><th class="num">Cur</th><th class="num">5-Yr</th></tr></thead>
+          <tbody id="club-coeff-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-country-coeff" style="display:none;">
+      <table>
+        <thead><tr><th class="num">Rk</th><th>Assoc</th><th class="num">Clubs</th><th class="num">Y-4</th><th class="num">Y-3</th><th class="num">Y-2</th><th class="num">Y-1</th><th class="num">Cur</th><th class="num">5-Yr</th></tr></thead>
+        <tbody id="country-coeff-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin:0 0 8px 0; font-size:15px;">League Phase Standings (36 Teams)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="num">#</th><th>Club</th><th>Lg</th><th class="num">Ovr</th>
+          <th class="num">P</th><th class="num">W</th><th class="num">D</th><th class="num">L</th>
+          <th class="num">GD</th><th class="num">Pts</th><th class="num">Coeff</th>
+        </tr>
+      </thead>
+      <tbody id="standings-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const TOP_8_LEAGUES = ["ENG", "ESP", "GER", "FRA", "ITA", "TUR", "POR", "NED"];
+const EXTRA_EURO_CLUBS = [
+  { name:"Legia Warsaw", league:"POL", rating:75 }, { name:"Lech Poznań", league:"POL", rating:74 },
+  { name:"Malmö FF", league:"SWE", rating:75 }, { name:"Djurgårdens IF", league:"SWE", rating:73 },
+  { name:"FCSB", league:"ROU", rating:75 }, { name:"CFR Cluj", league:"ROU", rating:74 },
+  { name:"Ferencváros", league:"HUN", rating:75 }, { name:"Debreceni VSC", league:"HUN", rating:72 },
+  { name:"Ludogorets", league:"BUL", rating:75 }, { name:"CSKA Sofia", league:"BUL", rating:73 },
+  { name:"Maccabi Tel Aviv", league:"ISR", rating:75 }, { name:"Maccabi Haifa", league:"ISR", rating:74 },
+  { name:"APOEL Nicosia", league:"CYP", rating:74 }, { name:"Omonia Nicosia", league:"CYP", rating:73 },
+  { name:"Dynamo Kyiv", league:"UKR", rating:76 }, { name:"FC Midtjylland", league:"DEN", rating:76 },
+  { name:"Brøndby IF", league:"DEN", rating:74 }, { name:"Hajduk Split", league:"CRO", rating:74 },
+  { name:"HNK Rijeka", league:"CRO", rating:73 }, { name:"Partizan Belgrade", league:"SRB", rating:74 },
+  { name:"FC Basel", league:"SUI", rating:76 }, { name:"Servette FC", league:"SUI", rating:74 },
+  { name:"Molde FK", league:"NOR", rating:75 }, { name:"Rosenborg BK", league:"NOR", rating:74 },
+  { name:"Viktoria Plzeň", league:"CZE", rating:75 }, { name:"Qarabağ FK", league:"AZE", rating:76 },
+  { name:"Spartak Trnava", league:"SVK", rating:72 }
+];
+
+let seasonYear = 2036, leagueFinished = false, currentMD = 0;
+let matchdays = [], matchArchive = [], allClubs = [], standings = [], leaguesList = [];
+let leagueHistory = {}, pendingRelegations = [], honorsList = [];
+let koState = { r32Drawn:false, r32Ties:[], r16Drawn:false, r16Ties:[], qfDrawn:false, qfTies:[], sfDrawn:false, sfTies:[], finalDrawn:false, finalPlayed:false, finalMatch:null };
+
+function currentSeasonLabel() { return `${seasonYear}/${(seasonYear + 1).toString().slice(-2)}`; }
+function getClub5Yr(c) { return +((c.coeffHistory||[0,0,0,0]).reduce((s,v)=>s+v,0) + (c.seasonCoeff||0)).toFixed(2); }
+function getCountrySeasonAvg(lg) {
+  const act = allClubs.filter(c => c.active && c.league === lg);
+  return act.length ? +(act.reduce((s,c)=>s+(c.seasonCoeff||0),0)/act.length).toFixed(3) : 0;
+}
+function getCountry5Yr(lg) {
+  if (!leagueHistory[lg]) leagueHistory[lg] = [7.2,7.5,7.4,7.8];
+  return +(leagueHistory[lg].reduce((s,v)=>s+v,0) + getCountrySeasonAvg(lg)).toFixed(3);
+}
+
+function injectEuroPool() {
+  EXTRA_EURO_CLUBS.forEach(ec => {
+    if (!allClubs.some(c => c.name.toLowerCase() === ec.name.toLowerCase())) {
+      allClubs.push({ ...ec, active:false, coeffHistory:[7.0,7.5,7.5,8.0], seasonCoeff:0 });
+    }
+  });
+  allClubs.forEach(c => { if (c.league === "NETHERLANDS") c.league = "NED"; });
+  delete leagueHistory["NETHERLANDS"];
+  leaguesList = [...new Set(allClubs.map(c => c.league))];
+  leaguesList.forEach(lg => { if (!leagueHistory[lg]) leagueHistory[lg] = [7.2,7.5,7.4,7.8]; });
+}
+
+function getSerializedState() {
+  return JSON.stringify({ seasonYear, leagueFinished, currentMD, matchdays, matchArchive, koState, allClubs, leagueHistory, honorsList });
+}
+
+function saveDynasty() {
+  localStorage.setItem("ucl_dynasty_save_v4", getSerializedState());
+  document.getElementById("sync-status").innerText = `Saved ${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`;
+}
+
+function applyDataState(data) {
+  seasonYear = data.seasonYear || 2036;
+  leagueFinished = !!data.leagueFinished;
+  currentMD = data.currentMD ?? 0;
+  matchdays = data.matchdays || [];
+  const seen = new Set((data.matchArchive || []).map(m => m.id));
+  const combined = [...(data.matchArchive || [])];
+  matchArchive.forEach(m => { if (m && m.id && !seen.has(m.id)) { seen.add(m.id); combined.push(m); } });
+  matchArchive = combined;
+  koState = data.koState || { r32Drawn:false, r32Ties:[], r16Drawn:false, r16Ties:[], qfDrawn:false, qfTies:[], sfDrawn:false, sfTies:[], finalDrawn:false, finalPlayed:false, finalMatch:null };
+  allClubs = data.allClubs || [];
+  leagueHistory = data.leagueHistory || {};
+  honorsList = data.honorsList || [];
+  injectEuroPool();
+}
+
+function loadDynasty() {
+  const keys = ["ucl_dynasty_save_v4","ucl_dynasty_save_v3","ucl_dynasty_save_v2","ucl_dynasty_save"];
+  for (const k of keys) {
+    const raw = localStorage.getItem(k);
+    if (raw) {
+      try {
+        const p = JSON.parse(raw);
+        if (p.allClubs && p.allClubs.length >= 36) { applyDataState(p); saveDynasty(); return true; }
+      } catch(e) {}
+    }
+  }
+  return false;
+}
+
+function importBackupJSON(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      applyDataState(JSON.parse(ev.target.result));
+      saveDynasty();
+      bootUI();
+      document.getElementById("transition-log").innerHTML = `✅ <b>Loaded Season ${currentSeasonLabel()} (${matchArchive.length} H2H matches)!</b>`;
+    } catch(err) { alert("Invalid JSON file."); }
+  };
+  r.readAsText(f);
+}
+
+function exportBackupJSON() {
+  saveDynasty();
+  const blob = new Blob([getSerializedState()], { type:"application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `ucl_dynasty_season_${seasonYear}.json`;
+  a.click();
+}
+
+// --- CLOUD SYNC (GITHUB GIST) ---
+function openCloudModal() {
+  document.getElementById("gist-token").value = localStorage.getItem("ucl_gist_token") || "";
+  document.getElementById("gist-id").value = localStorage.getItem("ucl_gist_id") || "";
+  document.getElementById("cloud-modal").style.display = "flex";
+}
+
+async function pushToGist() {
+  const token = document.getElementById("gist-token").value.trim();
+  let gistId = document.getElementById("gist-id").value.trim();
+  if (!token) return alert("Enter your GitHub Personal Access Token.");
+  localStorage.setItem("ucl_gist_token", token);
+  saveDynasty();
+
+  const body = { description: "UCL Dynasty Simulator Save", public: false, files: { "ucl_dynasty_save.json": { content: getSerializedState() } } };
+  const url = gistId ? `https://api.github.com/gists/${gistId}` : "https://api.github.com/gists";
+  const method = gistId ? "PATCH" : "POST";
+
+  try {
+    const res = await fetch(url, { method, headers: { "Authorization": `token ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    localStorage.setItem("ucl_gist_id", data.id);
+    document.getElementById("gist-id").value = data.id;
+    document.getElementById("cloud-modal").style.display = "none";
+    alert(`Pushed to Cloud! Your Gist ID is:\n${data.id}\n\nEnter this same Token & Gist ID on your mobile browser to pull anytime.`);
+  } catch (err) {
+    alert("Cloud Push failed: " + err.message);
+  }
+}
+
+async function pullFromGist() {
+  const token = document.getElementById("gist-token").value.trim();
+  const gistId = document.getElementById("gist-id").value.trim();
+  if (!token || !gistId) return alert("Enter both your GitHub Token and Gist ID.");
+  localStorage.setItem("ucl_gist_token", token);
+  localStorage.setItem("ucl_gist_id", gistId);
+
+  try {
+    const res = await fetch(`https://api.github.com/gists/${gistId}`, { headers: { "Authorization": `token ${token}` } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const rawJson = data.files["ucl_dynasty_save.json"].content;
+    applyDataState(JSON.parse(rawJson));
+    saveDynasty();
+    bootUI();
+    document.getElementById("cloud-modal").style.display = "none";
+    document.getElementById("transition-log").innerHTML = `☁️ <b>Pulled Season ${currentSeasonLabel()} from Cloud!</b>`;
+  } catch (err) {
+    alert("Cloud Pull failed: " + err.message);
+  }
+}
+
+// --- KNOCKOUTS & CASCADE ---
+function saveManualKOScore(stageKey, tieIdx) {
+  const t = koState[`${stageKey}Ties`][tieIdx];
+  const l1_1 = parseInt(document.getElementById(`ko_${stageKey}_${tieIdx}_l1_1`).value);
+  const l1_2 = parseInt(document.getElementById(`ko_${stageKey}_${tieIdx}_l1_2`).value);
+  const l2_2 = parseInt(document.getElementById(`ko_${stageKey}_${tieIdx}_l2_2`).value);
+  const l2_1 = parseInt(document.getElementById(`ko_${stageKey}_${tieIdx}_l2_1`).value);
+  if (!isNaN(l1_1) && !isNaN(l1_2) && l1_1 >= 0 && l1_2 >= 0) t.l1 = [l1_1, l1_2];
+  if (!isNaN(l2_1) && !isNaN(l2_2) && l2_1 >= 0 && l2_2 >= 0) t.l2 = [l2_1, l2_2];
+  recalculateSeasonState();
+}
+
+function saveManualFinalScore() {
+  const g1 = parseInt(document.getElementById("ko_final_g1").value);
+  const g2 = parseInt(document.getElementById("ko_final_g2").value);
+  if (isNaN(g1) || isNaN(g2) || g1 < 0 || g2 < 0) return;
+  koState.finalMatch.score = [g1, g2];
+  recalculateSeasonState();
+}
+
+function cascadeBracketWinners() {
+  if (koState.r32Drawn && koState.r16Drawn) {
+    koState.r32Ties.forEach((t, i) => { if (t.winner && koState.r16Ties[i]) koState.r16Ties[i].team1 = t.winner; });
+  }
+  if (koState.r16Drawn && koState.qfDrawn) {
+    for (let i = 0; i < 4; i++) {
+      const wA = koState.r16Ties[i * 2]?.winner, wB = koState.r16Ties[i * 2 + 1]?.winner;
+      if (wA && koState.qfTies[i]) koState.qfTies[i].team1 = wA;
+      if (wB && koState.qfTies[i]) koState.qfTies[i].team2 = wB;
+    }
+  }
+  if (koState.qfDrawn && koState.sfDrawn) {
+    for (let i = 0; i < 2; i++) {
+      const wA = koState.qfTies[i * 2]?.winner, wB = koState.qfTies[i * 2 + 1]?.winner;
+      if (wA && koState.sfTies[i]) koState.sfTies[i].team1 = wA;
+      if (wB && koState.sfTies[i]) koState.sfTies[i].team2 = wB;
+    }
+  }
+  if (koState.sfDrawn && koState.sfTies.length === 2 && koState.sfTies.every(t => t.winner)) {
+    koState.finalDrawn = true;
+    if (!koState.finalMatch) koState.finalMatch = { team1:koState.sfTies[0].winner, team2:koState.sfTies[1].winner, score:null, winner:null, penText:"" };
+    else { koState.finalMatch.team1 = koState.sfTies[0].winner; koState.finalMatch.team2 = koState.sfTies[1].winner; }
+  }
+}
+
+function buildStageBlockHTML(title, stageKey, drawFnName, prevStageDone) {
+  const drawn = koState[`${stageKey}Drawn`], ties = koState[`${stageKey}Ties`] || [];
+  const allL1Done = drawn && ties.every(t => t.l1 !== null);
+  const controlsHTML = !drawn
+    ? `<button class="btn-sm btn-gold" onclick="${drawFnName}()" ${!prevStageDone ? 'disabled' : ''}>🎲 Draw</button>`
+    : `<div style="display:flex; gap:5px;">
+         <button class="btn-sm" onclick="simStageLeg('${stageKey}', 1)">Sim L1</button>
+         <button class="btn-sm btn-gold" onclick="simStageLeg('${stageKey}', 2)" ${!allL1Done ? 'disabled' : ''}>Sim L2</button>
+       </div>`;
+
+  let rowsHTML = "";
+  if (drawn) {
+    ties.forEach((t, idx) => {
+      const aggBadge = (t.l1 && t.l2 && t.winner)
+        ? `<span class="winner">Agg ${t.l1[0]+t.l2[0]}–${t.l1[1]+t.l2[1]} ➔ ${t.winner.name}</span>`
+        : `<span style="color:var(--muted);">Pending</span>`;
+      rowsHTML += `
+        <div class="tie-row">
+          <div><b>${t.team1.name}</b> vs <b>${t.team2.name}</b></div>
+          <div class="tie-controls">
+            <span>L1: <input id="ko_${stageKey}_${idx}_l1_1" class="score-input" type="number" inputmode="numeric" value="${t.l1 ? t.l1[0] : ''}" onchange="saveManualKOScore('${stageKey}', ${idx})">:<input id="ko_${stageKey}_${idx}_l1_2" class="score-input" type="number" inputmode="numeric" value="${t.l1 ? t.l1[1] : ''}" onchange="saveManualKOScore('${stageKey}', ${idx})"></span>
+            <span>L2: <input id="ko_${stageKey}_${idx}_l2_2" class="score-input" type="number" inputmode="numeric" value="${t.l2 ? t.l2[1] : ''}" onchange="saveManualKOScore('${stageKey}', ${idx})">:<input id="ko_${stageKey}_${idx}_l2_1" class="score-input" type="number" inputmode="numeric" value="${t.l2 ? t.l2[0] : ''}" onchange="saveManualKOScore('${stageKey}', ${idx})"></span>
+            ${aggBadge}
+            <button class="btn-sm btn-green" onclick="saveManualKOScore('${stageKey}', ${idx})">💾</button>
+          </div>
+        </div>`;
+    });
+  }
+  return `<div class="ko-box"><div class="ko-header"><h3 style="margin:0; font-size:13px;">${title}</h3>${controlsHTML}</div>${rowsHTML}</div>`;
+}
+
+function renderKOArea() {
+  const container = document.getElementById("ko-interactive-area");
+  if (!leagueFinished) {
+    container.innerHTML = `<div style="color:var(--muted); font-size:12.5px;">Complete all 8 Gameweeks first to unlock Knockout Draws.</div>`;
+    return;
+  }
+  const r32Done = koState.r32Drawn && koState.r32Ties.every(t => t.winner);
+  const r16Done = koState.r16Drawn && koState.r16Ties.every(t => t.winner);
+  const qfDone  = koState.qfDrawn  && koState.qfTies.every(t => t.winner);
+
+  let html = "";
+  html += buildStageBlockHTML("Play-offs (R32)", "r32", "drawR32", true);
+  html += buildStageBlockHTML("Round of 16", "r16", "drawR16", r32Done);
+  html += buildStageBlockHTML("Quarter-Finals", "qf", "drawQF", r16Done);
+  html += buildStageBlockHTML("Semi-Finals", "sf", "drawSF", qfDone);
+
+  if (koState.finalDrawn && koState.finalMatch) {
+    const fm = koState.finalMatch;
+    html += `
+      <div class="ko-box" style="border-color:var(--gold);">
+        <div class="ko-header">
+          <h3 style="margin:0; font-size:13.5px; color:var(--gold);">🏆 UCL Final</h3>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-sm btn-green" onclick="saveManualFinalScore()">💾 Save</button>
+            <button class="btn-sm btn-gold" onclick="simFinalMatch()">⚽ Sim</button>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:13px;">
+          <b>${fm.team1.name}</b>
+          <input id="ko_final_g1" class="score-input" type="number" inputmode="numeric" value="${fm.score ? fm.score[0] : ''}" onchange="saveManualFinalScore()"> :
+          <input id="ko_final_g2" class="score-input" type="number" inputmode="numeric" value="${fm.score ? fm.score[1] : ''}" onchange="saveManualFinalScore()">
+          <b>${fm.team2.name}</b>
+          ${fm.winner ? `<span class="winner">🏆 ${fm.winner.name}</span>` : ''}
+        </div>
+      </div>`;
+  }
+  container.innerHTML = html;
+}
+
+// --- RELEGATION & STAGE TRACKING ---
+function computeClubEliminationStages() {
+  const stageMap = {};
+  standings.forEach((t, idx) => {
+    const rank = idx + 1;
+    if (!leagueFinished) { stageMap[t.name] = { score:0, label:"", leagueRank:rank }; return; }
+    if (rank <= 8) stageMap[t.name] = { score:2, label:"Out R16", leagueRank:rank };
+    else if (rank <= 24) stageMap[t.name] = { score:1, label:"Out R32", leagueRank:rank };
+    else stageMap[t.name] = { score:0, label:"Out Group", leagueRank:rank };
+  });
+  if (!leagueFinished) return stageMap;
+
+  (koState.r32Ties || []).forEach(t => { if (t.winner && stageMap[t.winner.name]) { stageMap[t.winner.name].score = 2; stageMap[t.winner.name].label = "Out R16"; } });
+  (koState.r16Ties || []).forEach(t => { if (t.winner && stageMap[t.winner.name]) { stageMap[t.winner.name].score = 3; stageMap[t.winner.name].label = "Out QF"; } });
+  (koState.qfTies  || []).forEach(t => { if (t.winner && stageMap[t.winner.name]) { stageMap[t.winner.name].score = 4; stageMap[t.winner.name].label = "Out SF"; } });
+  (koState.sfTies  || []).forEach(t => { if (t.winner && stageMap[t.winner.name]) { stageMap[t.winner.name].score = 5; stageMap[t.winner.name].label = "Runner-Up"; } });
+  if (koState.finalPlayed && koState.finalMatch?.winner && stageMap[koState.finalMatch.winner.name]) {
+    stageMap[koState.finalMatch.winner.name].score = 6;
+    stageMap[koState.finalMatch.winner.name].label = "Champion 🏆";
+  }
+  return stageMap;
+}
+
+function findWorstClubInLeague(lg, stageMap) {
+  const clubs = standings.filter(t => t.league === lg);
+  if (!clubs.length) return null;
+  return [...clubs].sort((a, b) => {
+    const sA = stageMap[a.name], sB = stageMap[b.name];
+    if (sA.score !== sB.score) return sA.score - sB.score;
+    return sB.leagueRank - sA.leagueRank;
+  })[0];
+}
+
+function markRelegationZones() {
+  const stageMap = computeClubEliminationStages();
+  standings.forEach(t => { t.relegatedReason = ""; t.stageInfo = stageMap[t.name] || { score:0, label:"", leagueRank:99 }; });
+  if (!leagueFinished) return;
+
+  TOP_8_LEAGUES.forEach(lg => {
+    const worst = findWorstClubInLeague(lg, stageMap);
+    if (worst) worst.relegatedReason = `Worst ${lg}`;
+  });
+  for (let i = 28; i < 36; i++) {
+    if (standings[i]) standings[i].relegatedReason = standings[i].relegatedReason ? `${standings[i].relegatedReason}+Bot8` : `Bot8`;
+  }
+}
+
+// --- RECALCULATION & MATCH SIMULATION ---
+function recordArchiveMatch(id, season, stage, home, away, gH, gA) {
+  const ex = matchArchive.find(m => m.id === id);
+  if (ex) { ex.home = home; ex.away = away; ex.gH = gH; ex.gA = gA; }
+  else matchArchive.unshift({ id, season, stage, home, away, gH, gA });
+}
+
+function addClubCoeff(name, pts) {
+  const c = allClubs.find(x => x.name === name);
+  if (c) c.seasonCoeff = +(c.seasonCoeff + pts).toFixed(2);
+}
+
+function recalculateSeasonState() {
+  standings.forEach(t => { t.p=0; t.w=0; t.d=0; t.l=0; t.gf=0; t.ga=0; t.gd=0; t.pts=0; });
+  allClubs.forEach(c => c.seasonCoeff = 0);
+
+  matchdays.forEach((md, mdIdx) => {
+    md.forEach(m => {
+      if (m.played && m.gH !== null && m.gA !== null) {
+        const h = standings.find(t => t.name === m.homeName), a = standings.find(t => t.name === m.awayName);
+        if (!h || !a) return;
+        h.p++; a.p++; h.gf += m.gH; h.ga += m.gA; h.gd = h.gf - h.ga; a.gf += m.gA; a.ga += m.gH; a.gd = a.gf - a.ga;
+        if (m.gH > m.gA) { h.w++; a.l++; h.pts += 3; addClubCoeff(h.name, 2); }
+        else if (m.gH < m.gA) { a.w++; h.l++; a.pts += 3; addClubCoeff(a.name, 2); }
+        else { h.d++; a.d++; h.pts++; a.pts++; addClubCoeff(h.name, 1); addClubCoeff(a.name, 1); }
+        recordArchiveMatch(`s${seasonYear}_${m.id}`, currentSeasonLabel(), `GW ${mdIdx+1}`, h.name, a.name, m.gH, m.gA);
+      }
+    });
+  });
+
+  standings.sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf || getClub5Yr(b) - getClub5Yr(a));
+  leagueFinished = matchdays.length === 8 && matchdays.every(md => md.every(m => m.played));
+
+  if (leagueFinished) {
+    standings.forEach((t, idx) => {
+      const rk = idx + 1;
+      addClubCoeff(t.name, rk <= 24 ? 6 + (25 - rk) * 0.25 : 6);
+      if (rk <= 8) addClubCoeff(t.name, 1.5);
+    });
+    document.getElementById("btn-sim-current-md").disabled = true;
+    document.getElementById("btn-sim-all-md").disabled = true;
+  }
+
+  ["r32", "r16", "qf", "sf"].forEach(stageKey => {
+    const ties = koState[`${stageKey}Ties`] || [];
+    const awardPts = stageKey !== "r32";
+    ties.forEach(t => {
+      if (t.l1) {
+        const [g1, g2] = t.l1;
+        if (awardPts) { if (g1 > g2) addClubCoeff(t.team1.name, 2); else if (g2 > g1) addClubCoeff(t.team2.name, 2); else { addClubCoeff(t.team1.name, 1); addClubCoeff(t.team2.name, 1); } }
+        recordArchiveMatch(`s${seasonYear}_${stageKey}_${t.id}_L1`, currentSeasonLabel(), `${stageKey.toUpperCase()} L1`, t.team1.name, t.team2.name, g1, g2);
+      }
+      if (t.l2) {
+        const [g1, g2] = t.l2;
+        if (awardPts) { if (g2 > g1) addClubCoeff(t.team2.name, 2); else if (g1 > g2) addClubCoeff(t.team1.name, 2); else { addClubCoeff(t.team1.name, 1); addClubCoeff(t.team2.name, 1); } }
+        recordArchiveMatch(`s${seasonYear}_${stageKey}_${t.id}_L2`, currentSeasonLabel(), `${stageKey.toUpperCase()} L2`, t.team2.name, t.team1.name, g2, g1);
+        if (t.l1) {
+          const agg1 = t.l1[0] + t.l2[0], agg2 = t.l1[1] + t.l2[1];
+          if (agg1 > agg2) { t.winner = t.team1; t.penText = ""; }
+          else if (agg2 > agg1) { t.winner = t.team2; t.penText = ""; }
+          else { if (!t.winner || (t.winner.name !== t.team1.name && t.winner.name !== t.team2.name)) t.winner = t.team1; t.penText = ` (${t.winner.name} pens)`; }
+          addClubCoeff(t.winner.name, 1.5);
+        }
+      }
+      cascadeBracketWinners();
+    });
+  });
+
+  if (koState.finalMatch && koState.finalMatch.score) {
+    const fm = koState.finalMatch, [g1, g2] = fm.score;
+    if (g1 > g2) { fm.winner = fm.team1; fm.penText = ""; addClubCoeff(fm.team1.name, 2); }
+    else if (g2 > g1) { fm.winner = fm.team2; fm.penText = ""; addClubCoeff(fm.team2.name, 2); }
+    else { addClubCoeff(fm.team1.name, 1); addClubCoeff(fm.team2.name, 1); fm.winner = fm.team1; fm.penText = ` (${fm.winner.name} pens)`; }
+    koState.finalPlayed = true;
+    document.getElementById("btn-next-season").disabled = false;
+    recordArchiveMatch(`s${seasonYear}_FINAL`, currentSeasonLabel(), "Final", fm.team1.name, fm.team2.name, g1, g2);
+
+    const sLabel = currentSeasonLabel(), champ = fm.winner.name, rUp = fm.team1.name === champ ? fm.team2.name : fm.team1.name;
+    const topC = [...allClubs].sort((a,b)=>(b.seasonCoeff||0)-(a.seasonCoeff||0))[0];
+    const hObj = { season:sLabel, champion:champ, score:`${g1}–${g2}`, runnerUp:rUp, leagueWinner:`${standings[0].name} (${standings[0].pts} pts)`, topCoeff:`${topC.name} (${topC.seasonCoeff.toFixed(2)})` };
+    const exH = honorsList.find(h => h.season === sLabel);
+    if (exH) Object.assign(exH, hObj); else honorsList.unshift(hObj);
+  }
+
+  renderStandings();
+  renderClubCoefficients();
+  renderCountryCoefficients();
+  renderFixturesTab();
+  renderKOArea();
+  renderHonorsTab();
+  populateSeasonFilterDropdown();
+  renderH2HTab();
+  saveDynasty();
+}
+
+function generateLeagueSchedule() {
+  const activeSorted = [...standings].sort((a, b) => getClub5Yr(b) - getClub5Yr(a) || b.rating - a.rating);
+  const pots = [[], [], [], []];
+  activeSorted.forEach((t, i) => {
+    t.pot = Math.floor(i / 9) + 1;
+    const ref = allClubs.find(c => c.name === t.name);
+    if (ref) ref.pot = t.pot;
+    pots[t.pot - 1].push(t);
+  });
+  pots.forEach(p => p.sort(() => Math.random() - 0.5));
+
+  function inter(pA, pB) {
+    const s1 = Math.floor(Math.random() * 9);
+    let s2 = Math.floor(Math.random() * 8); if (s2 >= s1) s2++;
+    const m1 = [], m2 = [];
+    for (let i = 0; i < 9; i++) {
+      m1.push({ homeName:pA[i].name, awayName:pB[(i+s1)%9].name });
+      m2.push({ homeName:pB[(i+s2)%9].name, awayName:pA[i].name });
+    }
+    return [m1, m2];
+  }
+  const [p12A, p12B] = inter(pots[0], pots[1]), [p34A, p34B] = inter(pots[2], pots[3]);
+  const [p13A, p13B] = inter(pots[0], pots[2]), [p24A, p24B] = inter(pots[1], pots[3]);
+  const [p14A, p14B] = inter(pots[0], pots[3]), [p23A, p23B] = inter(pots[1], pots[2]);
+  const all144 = [...p12A,...p34A,...p12B,...p34B,...p13A,...p24A,...p13B,...p24B,...p14A,...p23A,...p14B,...p23B];
+  for (let p = 0; p < 4; p++) for (let i = 0; i < 9; i++) all144.push({ homeName:pots[p][i].name, awayName:pots[p][(i+1)%9].name });
+
+  const names = activeSorted.map(t => t.name), idxMap = {};
+  names.forEach((n, i) => idxMap[n] = i);
+  const edges = all144.map((m, i) => ({ id:i, u:idxMap[m.homeName], v:idxMap[m.awayName], homeName:m.homeName, awayName:m.awayName, color:-1 }));
+  const adj = Array.from({ length:36 }, () => new Array(8).fill(-1));
+
+  edges.forEach((e, eIdx) => {
+    const u = e.u, v = e.v;
+    for (let c = 0; c < 8; c++) if (adj[u][c] === -1 && adj[v][c] === -1) { e.color = c; adj[u][c] = adj[v][c] = eIdx; return; }
+    let cU = -1, cV = -1;
+    for (let c = 0; c < 8; c++) { if (adj[u][c] === -1 && cU === -1) cU = c; if (adj[v][c] === -1 && cV === -1) cV = c; }
+    const chain = [], vis = new Set();
+    let curV = v, curC = cU;
+    while (true) {
+      const nxt = adj[curV][curC];
+      if (nxt === -1 || vis.has(nxt)) break;
+      vis.add(nxt); chain.push(nxt);
+      curV = edges[nxt].u === curV ? edges[nxt].v : edges[nxt].u;
+      curC = curC === cU ? cV : cU;
+    }
+    chain.forEach(ix => { adj[edges[ix].u][edges[ix].color] = -1; adj[edges[ix].v][edges[ix].color] = -1; });
+    chain.forEach(ix => { edges[ix].color = edges[ix].color === cU ? cV : cU; adj[edges[ix].u][edges[ix].color] = adj[edges[ix].v][edges[ix].color] = ix; });
+    const fc = (adj[u][cU] === -1 && adj[v][cU] === -1) ? cU : cV;
+    e.color = fc; adj[u][fc] = adj[v][fc] = eIdx;
+  });
+
+  matchdays = Array.from({ length:8 }, () => []);
+  edges.forEach(e => { const c = e.color >= 0 ? e.color : 0; matchdays[c].push({ id:`md${c}_m${matchdays[c].length}`, homeName:e.homeName, awayName:e.awayName, played:false, gH:null, gA:null }); });
+  currentMD = 0; leagueFinished = false;
+  document.getElementById("btn-gen-fixtures").disabled = true;
+  document.getElementById("btn-sim-current-md").disabled = false;
+  document.getElementById("btn-sim-all-md").disabled = false;
+  recalculateSeasonState();
+}
+
+function poissonGoals(l) { let L = Math.exp(-l), k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L); return k - 1; }
+function simMatch(a, b, neutral=false) {
+  const rA = (allClubs.find(c => c.name === a.name) || a).rating || 78;
+  const rB = (allClubs.find(c => c.name === b.name) || b).rating || 78;
+  const d = (rA - rB) + (neutral ? 0 : 2.5);
+  return [poissonGoals(Math.max(0.35, 1.45 * Math.pow(10, d/28))), poissonGoals(Math.max(0.35, 1.45 * Math.pow(10, -d/28)))];
+}
+
+function simulateSingleLeagueMatch(mdIdx, mIdx, skip=false) {
+  const m = matchdays[mdIdx][mIdx];
+  const [gH, gA] = simMatch(standings.find(t=>t.name===m.homeName), standings.find(t=>t.name===m.awayName));
+  m.gH = gH; m.gA = gA; m.played = true;
+  if (!skip) recalculateSeasonState();
+}
+function saveManualLeagueScore(mdIdx, mIdx) {
+  const gH = parseInt(document.getElementById(`in_gh_${mdIdx}_${mIdx}`).value), gA = parseInt(document.getElementById(`in_ga_${mdIdx}_${mIdx}`).value);
+  if (isNaN(gH) || isNaN(gA) || gH < 0 || gA < 0) return;
+  matchdays[mdIdx][mIdx].gH = gH; matchdays[mdIdx][mIdx].gA = gA; matchdays[mdIdx][mIdx].played = true;
+  recalculateSeasonState();
+}
+function simulateMD(mdIdx) {
+  matchdays[mdIdx].forEach((m, i) => { if (!m.played) simulateSingleLeagueMatch(mdIdx, i, true); });
+  const nxt = matchdays.findIndex(md => md.some(m => !m.played));
+  if (nxt !== -1) currentMD = nxt;
+  recalculateSeasonState();
+}
+function simulateCurrentMD() { const nxt = matchdays.findIndex(md => md.some(m => !m.played)); if (nxt !== -1) { currentMD = nxt; simulateMD(nxt); } }
+function simulateAllRemainingMD() { matchdays.forEach((md, i) => md.forEach((m, j) => { if (!m.played) simulateSingleLeagueMatch(i, j, true); })); currentMD = 7; recalculateSeasonState(); }
+function selectMD(i) { currentMD = i; renderFixturesTab(); }
+
+function drawR32() {
+  const sp = (h1, h2, l1, l2) => { const f = Math.random() < 0.5; return { l:{u:f?l1:l2, s:h1}, r:{u:f?l2:l1, s:h2} }; };
+  const p1 = sp(standings[14],standings[15],standings[16],standings[17]), p2 = sp(standings[8],standings[9],standings[22],standings[23]);
+  const p3 = sp(standings[10],standings[11],standings[20],standings[21]), p4 = sp(standings[12],standings[13],standings[18],standings[19]);
+  koState.r32Ties = [p1.l, p2.l, p3.l, p4.l, p1.r, p2.r, p3.r, p4.r].map((p, i) => ({ id:i, team1:p.u, team2:p.s, l1:null, l2:null, winner:null, penText:"" }));
+  koState.r32Drawn = true; recalculateSeasonState();
+}
+function drawR16() {
+  const w = koState.r32Ties.map(t => t.winner), sp = (a, b) => Math.random() < 0.5 ? [a,b] : [b,a];
+  const [s1L,s1R] = sp(standings[0],standings[1]), [s3L,s3R] = sp(standings[2],standings[3]), [s5L,s5R] = sp(standings[4],standings[5]), [s7L,s7R] = sp(standings[6],standings[7]);
+  const seeds = [s1L, s7L, s5L, s3L, s1R, s7R, s5R, s3R];
+  koState.r16Ties = w.map((u, i) => ({ id:i, team1:u, team2:seeds[i], l1:null, l2:null, winner:null, penText:"" }));
+  koState.r16Drawn = true; recalculateSeasonState();
+}
+function drawQF() {
+  const w = koState.r16Ties.map(t => t.winner);
+  koState.qfTies = [0,1,2,3].map(i => ({ id:i, team1:w[i*2], team2:w[i*2+1], l1:null, l2:null, winner:null, penText:"" }));
+  koState.qfDrawn = true; recalculateSeasonState();
+}
+function drawSF() {
+  const w = koState.qfTies.map(t => t.winner);
+  koState.sfTies = [0,1].map(i => ({ id:i, team1:w[i*2], team2:w[i*2+1], l1:null, l2:null, winner:null, penText:"" }));
+  koState.sfDrawn = true; recalculateSeasonState();
+}
+function simStageLeg(sk, leg) {
+  koState[`${sk}Ties`].forEach(t => {
+    if (leg === 1) t.l1 = simMatch(t.team1, t.team2);
+    else { const [g2, g1] = simMatch(t.team2, t.team1); t.l2 = [g1, g2]; }
+  });
+  recalculateSeasonState();
+}
+function simFinalMatch() { koState.finalMatch.score = simMatch(koState.finalMatch.team1, koState.finalMatch.team2, true); recalculateSeasonState(); }
+
+function renderFixturesTab() {
+  if (!matchdays.length) return;
+  document.getElementById("md-tabs-bar").innerHTML = matchdays.map((md, i) =>
+    `<button class="md-btn ${i===currentMD?'active':''} ${md.every(m=>m.played)?'done':''}" onclick="selectMD(${i})">GW ${i+1}</button>`
+  ).join("");
+  const cur = matchdays[currentMD], left = cur.filter(m => !m.played).length;
+  document.getElementById("md-actions-bar").innerHTML = `<b style="font-size:12px; color:var(--accent);">GW ${currentMD+1}</b><button class="btn-sm btn-gold" onclick="simulateMD(${currentMD})" ${!left?'disabled':''}>Sim Unplayed (${left})</button>`;
+  document.getElementById("fixtures-list").innerHTML = cur.map((m, i) => `
+    <div class="fixture-card">
+      <div style="text-align:right;"><b>${m.homeName}</b></div>
+      <div>
+        <input id="in_gh_${currentMD}_${i}" class="score-input" type="number" inputmode="numeric" value="${m.played?m.gH:''}" onchange="saveManualLeagueScore(${currentMD},${i})"> :
+        <input id="in_ga_${currentMD}_${i}" class="score-input" type="number" inputmode="numeric" value="${m.played?m.gA:''}" onchange="saveManualLeagueScore(${currentMD},${i})">
+      </div>
+      <div><b>${m.awayName}</b></div>
+      <div style="display:flex; gap:4px;">
+        <button class="btn-sm btn-green" onclick="saveManualLeagueScore(${currentMD},${i})">💾</button>
+        <button class="btn-sm" onclick="simulateSingleLeagueMatch(${currentMD},${i})">Sim</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderStandings() {
+  markRelegationZones();
+  document.getElementById("standings-body").innerHTML = standings.map((t, i) => {
+    const rk = i + 1, cls = leagueFinished ? (t.relegatedReason ? "zone-rel" : (rk <= 8 ? "zone-top8" : (rk <= 24 ? "zone-playoff" : ""))) : "";
+    const ref = allClubs.find(c => c.name === t.name);
+    const stB = leagueFinished && t.stageInfo?.label ? `<span class="badge-stage">${t.stageInfo.label}</span>` : "";
+    return `<tr class="${cls}">
+      <td class="num">${rk}</td>
+      <td><b>${t.name}</b><span class="badge-pot">P${t.pot||1}</span>${stB}${t.relegatedReason?`<span class="badge-rel">${t.relegatedReason}</span>`:''}</td>
+      <td><span class="badge">${t.league}</span></td>
+      <td class="num"><input class="ovr-input" type="number" inputmode="numeric" value="${t.rating}" onchange="updateRating('${t.name}',this.value)"></td>
+      <td class="num">${t.p}</td><td class="num">${t.w}</td><td class="num">${t.d}</td><td class="num">${t.l}</td>
+      <td class="num">${t.gf}</td><td class="num">${t.ga}</td><td class="num">${t.gd>0?'+'+t.gd:t.gd}</td>
+      <td class="num"><b>${t.pts}</b></td><td class="num coeff-val">${ref?ref.seasonCoeff.toFixed(2):'0.00'}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderClubCoefficients() {
+  document.getElementById("club-coeff-body").innerHTML = [...allClubs].sort((a,b)=>getClub5Yr(b)-getClub5Yr(a)).map((c,i) => `
+    <tr><td class="num">${i+1}</td><td><b>${c.name}</b> ${c.active?'<span class="badge-pot">UCL</span>':''}</td><td><span class="badge">${c.league}</span></td>
+    <td class="num">${(c.coeffHistory[0]||0).toFixed(1)}</td><td class="num">${(c.coeffHistory[1]||0).toFixed(1)}</td><td class="num">${(c.coeffHistory[2]||0).toFixed(1)}</td><td class="num">${(c.coeffHistory[3]||0).toFixed(1)}</td>
+    <td class="num" style="color:var(--accent)">${(c.seasonCoeff||0).toFixed(2)}</td><td class="num coeff-val">${getClub5Yr(c).toFixed(2)}</td></tr>
+  `).join("");
+}
+
+function renderCountryCoefficients() {
+  document.getElementById("country-coeff-body").innerHTML = [...leaguesList].sort((a,b)=>getCountry5Yr(b)-getCountry5Yr(a)).map((lg,i) => {
+    const h = leagueHistory[lg] || [7.2,7.5,7.4,7.8], isT8 = TOP_8_LEAGUES.includes(lg);
+    return `<tr class="${isT8?'zone-top8':''}"><td class="num">${i+1}</td><td><b>${lg}</b></td>
+    <td class="num">${allClubs.filter(c=>c.active&&c.league===lg).length}</td><td class="num">${h[0].toFixed(2)}</td><td class="num">${h[1].toFixed(2)}</td><td class="num">${h[2].toFixed(2)}</td><td class="num">${h[3].toFixed(2)}</td>
+    <td class="num" style="color:var(--accent)">${getCountrySeasonAvg(lg).toFixed(3)}</td><td class="num coeff-val">${getCountry5Yr(lg).toFixed(3)}</td></tr>`;
+  }).join("");
+}
+
+function renderHonorsTab() {
+  document.getElementById("honors-body").innerHTML = honorsList.map(h => `
+    <tr><td><span class="badge">${h.season}</span></td><td><b style="color:var(--gold);">🏆 ${h.champion}</b></td><td class="num coeff-val">${h.score}</td><td>${h.runnerUp}</td><td style="color:var(--green);">${h.leagueWinner}</td></tr>
+  `).join("");
+}
+
+function populateClubDropdowns() {
+  const names = [...new Set([...allClubs.map(c=>c.name), ...matchArchive.map(m=>m.home), ...matchArchive.map(m=>m.away)])].sort();
+  const opts = `<option value="ALL">-- All Clubs --</option>` + names.map(n=>`<option value="${n}">${n}</option>`).join("");
+  document.getElementById("h2h-team-a").innerHTML = opts;
+  document.getElementById("h2h-team-b").innerHTML = opts;
+}
+
+function populateSeasonFilterDropdown() {
+  const sel = document.getElementById("h2h-season-filter"), cur = sel.value || "ALL";
+  const sList = [...new Set(matchArchive.map(m => m.season))].sort().reverse();
+  sel.innerHTML = `<option value="ALL">All Seasons (${matchArchive.length})</option>` + sList.map(s=>`<option value="${s}">${s}</option>`).join("");
+  if (sList.includes(cur) || cur === "ALL") sel.value = cur;
+}
+
+function clearH2HFilter() { document.getElementById("h2h-team-a").value = "ALL"; document.getElementById("h2h-team-b").value = "ALL"; document.getElementById("h2h-season-filter").value = "ALL"; renderH2HTab(); }
+
+function renderH2HTab() {
+  document.getElementById("h2h-total-pill").innerText = matchArchive.length;
+  const tA = document.getElementById("h2h-team-a").value, tB = document.getElementById("h2h-team-b").value, sF = document.getElementById("h2h-season-filter").value;
+  const flt = matchArchive.filter(m => {
+    if (sF !== "ALL" && m.season !== sF) return false;
+    if (tA === "ALL" && tB === "ALL") return true;
+    if (tA !== "ALL" && tB === "ALL") return m.home === tA || m.away === tA;
+    if (tA === "ALL" && tB !== "ALL") return m.home === tB || m.away === tB;
+    return (m.home === tA && m.away === tB) || (m.home === tB && m.away === tA);
+  });
+  let sumTxt = `${flt.length} matches`;
+  if (tA !== "ALL" && tB !== "ALL" && tA !== tB) {
+    let wA=0, wB=0, d=0;
+    flt.forEach(m => { const g1 = m.home===tA?m.gH:m.gA, g2 = m.home===tA?m.gA:m.gH; if (g1>g2) wA++; else if (g2>g1) wB++; else d++; });
+    sumTxt = `${tA} ${wA}W – ${d}D – ${wB}W ${tB}`;
+  }
+  document.getElementById("h2h-summary-inline").innerText = sumTxt;
+  document.getElementById("h2h-history-body").innerHTML = flt.slice(0, 300).map(m => `
+    <tr><td><span class="badge">${m.season}</span></td><td style="color:var(--muted);">${m.stage}</td><td style="text-align:right;">${m.home}</td><td class="num coeff-val">${m.gH} – ${m.gA}</td><td>${m.away}</td></tr>
+  `).join("");
+}
+
+function openReplacementModal() {
+  pendingRelegations = [];
+  const usedOut = new Set(), usedIn = new Set(), stageMap = computeClubEliminationStages();
+  TOP_8_LEAGUES.forEach(lg => {
+    const w = findWorstClubInLeague(lg, stageMap);
+    if (w) {
+      const st = stageMap[w.name]; usedOut.add(w.name);
+      const cands = allClubs.filter(c=>!c.active && c.league===lg && !usedIn.has(c.name)).sort((a,b)=>getClub5Yr(b)-getClub5Yr(a)||b.rating-a.rating);
+      const def = cands[0]?.name || ""; if (def) usedIn.add(def);
+      pendingRelegations.push({ outName:w.name, outLeague:w.league, reason:`Worst ${lg}: ${st.label} (#${st.leagueRank})`, defaultIn:def });
+    }
+  });
+  for (let i = 28; i < 36; i++) {
+    const b = standings[i];
+    if (b && !usedOut.has(b.name)) {
+      usedOut.add(b.name);
+      const cands = allClubs.filter(c=>!c.active && !usedIn.has(c.name)).sort((a,b)=>getClub5Yr(b)-getClub5Yr(a)||b.rating-a.rating);
+      const def = cands[0]?.name || ""; if (def) usedIn.add(def);
+      pendingRelegations.push({ outName:b.name, outLeague:b.league, reason:`Bottom 8 (#${i+1})`, defaultIn:def });
+    }
+  }
+  renderReplacementModalRows();
+  document.getElementById("replacement-modal").style.display = "flex";
+}
+
+function renderReplacementModalRows() {
+  const inact = allClubs.filter(c => !c.active).sort((a,b) => a.league.localeCompare(b.league) || b.rating - a.rating);
+  document.getElementById("swap-rows-container").innerHTML = pendingRelegations.map((s, idx) => {
+    const same = inact.filter(c => c.league === s.outLeague), other = inact.filter(c => c.league !== s.outLeague);
+    const opts = list => list.map(c => `<option value="${c.name}" ${c.name===s.defaultIn?'selected':''}>${c.name} (${c.league} • OVR ${c.rating} • Coeff ${getClub5Yr(c)})</option>`).join("");
+    return `<div class="swap-row">
+      <div><span class="badge-rel">OUT</span> <b>${s.outName}</b> <span class="badge">${s.outLeague}</span> — <span style="color:var(--gold);">${s.reason}</span></div>
+      <div><select id="swap-select-${idx}" style="width:100%;" onchange="pendingRelegations[${idx}].defaultIn=this.value">
+        ${same.length?`<optgroup label="Same League (${s.outLeague})">${opts(same)}</optgroup>`:''}
+        <optgroup label="All European Reserve Clubs">${opts(other)}</optgroup>
+      </select></div>
+    </div>`;
+  }).join("");
+}
+
+function addCustomReserveClub() {
+  const name = document.getElementById("new-club-name").value.trim(), lg = document.getElementById("new-club-lg").value.trim().toUpperCase() || "EUR";
+  const ovr = Math.max(50, Math.min(99, parseInt(document.getElementById("new-club-ovr").value) || 75));
+  if (!name || allClubs.some(c => c.name.toLowerCase() === name.toLowerCase())) return alert("Enter a unique club name.");
+  allClubs.push({ name, league:lg, rating:ovr, active:false, coeffHistory:[7,7.5,7.5,8], seasonCoeff:0 });
+  if (!leaguesList.includes(lg)) { leaguesList.push(lg); leagueHistory[lg] = [7.2,7.5,7.4,7.8]; }
+  document.getElementById("new-club-name").value = "";
+  renderReplacementModalRows();
+}
+
+function closeReplacementModal() { document.getElementById("replacement-modal").style.display = "none"; }
+
+function confirmReplacementsAndAdvance() {
+  const chosen = [];
+  for (let i = 0; i < pendingRelegations.length; i++) {
+    const v = document.getElementById(`swap-select-${i}`).value;
+    if (chosen.includes(v)) return alert(`Duplicate replacement: ${v}`);
+    chosen.push(v);
+  }
+  const relSet = new Set(pendingRelegations.map(s => s.outName)), proSet = new Set(chosen);
+  leaguesList.forEach(lg => { leagueHistory[lg].shift(); leagueHistory[lg].push(getCountrySeasonAvg(lg)); });
+  allClubs.forEach(c => {
+    c.coeffHistory.shift(); c.coeffHistory.push(+(c.seasonCoeff||0).toFixed(2)); c.seasonCoeff = 0;
+    if (relSet.has(c.name)) c.active = false;
+    if (proSet.has(c.name)) c.active = true;
+  });
+  seasonYear++;
+  closeReplacementModal();
+  matchdays = []; currentMD = 0; leagueFinished = false;
+  koState = { r32Drawn:false, r32Ties:[], r16Drawn:false, r16Ties:[], qfDrawn:false, qfTies:[], sfDrawn:false, sfTies:[], finalDrawn:false, finalPlayed:false, finalMatch:null };
+  document.getElementById("btn-gen-fixtures").disabled = false;
+  document.getElementById("btn-next-season").disabled = true;
+  bootUI();
+  switchTab('fixtures', document.getElementById('tabbtn-fixtures'));
+}
+
+function switchTab(id, btn) {
+  ["fixtures","ko","honors","h2h","club-coeff","country-coeff"].forEach(k => document.getElementById(`tab-${k}`).style.display = k===id?"block":"none");
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+function updateRating(name, val) {
+  const n = Math.max(40, Math.min(99, parseInt(val) || 75));
+  const c = allClubs.find(x => x.name === name), s = standings.find(x => x.name === name);
+  if (c) c.rating = n; if (s) s.rating = n; saveDynasty();
+}
+
+function bootUI() {
+  populateClubDropdowns();
+  populateSeasonFilterDropdown();
+  document.getElementById("season-title").innerText = `🏆 UCL Dynasty — Season ${currentSeasonLabel()}`;
+  const activeSorted = allClubs.filter(c => c.active).sort((a,b) => getClub5Yr(b) - getClub5Yr(a));
+  activeSorted.forEach((c, i) => c.pot = Math.floor(i / 9) + 1);
+  standings = allClubs.filter(c => c.active).map(c => ({ ...c, p:0, w:0, d:0, l:0, gf:0, ga:0, gd:0, pts:0, relegatedReason:"" }));
+  recalculateSeasonState();
+  if (matchdays.length > 0) {
+    document.getElementById("btn-gen-fixtures").disabled = true;
+    document.getElementById("btn-sim-current-md").disabled = leagueFinished;
+    document.getElementById("btn-sim-all-md").disabled = leagueFinished;
+    document.getElementById("btn-next-season").disabled = !koState.finalPlayed;
+  }
+}
+
+if (loadDynasty()) bootUI();
+</script>
+</body>
+</html>
